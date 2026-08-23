@@ -3,22 +3,15 @@
 //
 
 #include "DELU.h"
-#include "math.h"
-
-using namespace std;
+#include <cmath>
 
 DELU::DELU(const double a, const double b, const double xc) {
     this->a = a;
     this->b = b;
     this->xc = xc;
-    this->type = FunctionType::DELU;
 }
 
-DELU::DELU() {
-    this->a = 1.0;
-    this->b = 2.0;
-    this->xc = 1.25643;
-    this->type = FunctionType::DELU;
+DELU::DELU() : DELU(1.0, 2.0, 1.25643) {
 }
 
 /**
@@ -26,18 +19,18 @@ DELU::DELU() {
  * @param value The tensor whose values are to be computed.
  * @return DELU(x).
  */
-Tensor DELU::calculate(const Tensor &value) {
-    vector<double> values;
-    const vector<double> oldValues = value.getData();
-    values.reserve(oldValues.size());
-    for (const double &oldValue : oldValues) {
-        if (oldValue < this->xc) {
-            values.push_back(oldValue);
+FunctionResults DELU::calculate(const Tensor &value) {
+    const double* oldValues = value.getData();
+    const int size = value.getSize();
+    auto* values = new double[size];
+    for (int i = 0; i < size; i++) {
+        if (oldValues[i] > this->xc) {
+            values[i] = oldValues[i];
         } else {
-            values.push_back((exp(this->a * oldValue) - 1) / this->b);
+            values[i] = (exp(this->a * oldValues[i]) - 1) / this->b;
         }
     }
-    return Tensor(values, value.getShape());
+    return FunctionResults(Tensor(values, value.getShape(), value.getShapeSize()));
 }
 
 /**
@@ -47,18 +40,16 @@ Tensor DELU::calculate(const Tensor &value) {
  * @return Gradient value of the corresponding node.
  */
 Tensor DELU::derivative(const Tensor &value, const Tensor &backward) {
-    vector<double> values;
-    const vector<double> oldValues = value.getData();
-    const vector<double> backwardValues = backward.getData();
-    values.reserve(oldValues.size());
-    for (int i = 0; i < oldValues.size(); i++) {
-        const auto oldValue = oldValues[i];
-        auto backwardValue = backwardValues[i];
-        if (oldValue > this->xc) {
-            values.push_back(backwardValue);
+    const double* oldValues = value.getData();
+    const double* backwardValues = backward.getData();
+    const int size = value.getSize();
+    auto* values = new double[size];
+    for (int i = 0; i < size; i++) {
+        if (oldValues[i] > this->xc) {
+            values[i] = backwardValues[i];
         } else {
-            values.push_back(backwardValue * ((oldValue * this->b + 1) * (this->a / this->b)));
+            values[i] = backwardValues[i] * ((oldValues[i] * this->b + 1) * (this->a / this->b));
         }
     }
-    return Tensor(values, value.getShape());
+    return Tensor(values, value.getShape(), value.getShapeSize());
 }

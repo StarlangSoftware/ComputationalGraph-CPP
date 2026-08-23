@@ -1,30 +1,30 @@
 #include "Softmax.h"
-#include <math.h>
-#include <Matrix.h>
+#include <cmath>
 
 /**
  * Computes the Softmax activation for the given tensor.
  * @param tensor The tensor whose values are to be computed.
  * @return Softmax(x).
  */
-Tensor Softmax::calculate(const Tensor &tensor) {
-    vector<double> values;
-    vector<double> oldValues = tensor.getData();
-    int lastDimensionSize = tensor.getShape()[tensor.getShape().size() - 1];
+FunctionResults Softmax::calculate(const Tensor &tensor) {
+    const double* oldValues = tensor.getData();
+    const int size = tensor.getSize();
+    const int lastDimensionSize = tensor.getShape()[tensor.getShapeSize() - 1];
+    auto* values = new double[size];
+    auto* sumList = new double[size / lastDimensionSize];
     double sum = 0.0;
-    vector<double> sumList;
-    for (int i = 0; i < oldValues.size(); i++) {
+    for (int i = 0; i < size; i++) {
         sum += exp(oldValues[i]);
         if ((i + 1) % lastDimensionSize == 0) {
-            sumList.push_back(sum);
+            sumList[i / lastDimensionSize] = sum;
             sum = 0.0;
         }
     }
-    values.reserve(oldValues.size());
-    for (int i = 0; i < oldValues.size(); i++) {
-        values.push_back(exp(oldValues[i]) / sumList[i / lastDimensionSize]);
+    for (int i = 0; i < size; i++) {
+        values[i] = exp(oldValues[i]) / sumList[i / lastDimensionSize];
     }
-    return Tensor(values, tensor.getShape());
+    delete[] sumList;
+    return FunctionResults(Tensor(values, tensor.getShape(), tensor.getShapeSize()));
 }
 
 /**
@@ -34,20 +34,21 @@ Tensor Softmax::calculate(const Tensor &tensor) {
  * @return Gradient value of the corresponding node.
  */
 Tensor Softmax::derivative(const Tensor &tensor, const Tensor &backward) {
-    int lastDimensionSize = tensor.getShape()[tensor.getShape().size() - 1];
-    vector<double> values;
-    vector<double> oldValuesTensor = tensor.getData();
-    vector<double> oldValuesBackward = backward.getData();
+    const double* oldValuesTensor = tensor.getData();
+    const double* oldValuesBackward = backward.getData();
+    const int size = tensor.getSize();
+    const int lastDimensionSize = tensor.getShape()[tensor.getShapeSize() - 1];
+    auto* values = new double[size];
     double total = 0.0;
-    for (int i = 0; i < oldValuesTensor.size(); i++) {
+    for (int i = 0; i < size; i++) {
         total += oldValuesTensor[i] * oldValuesBackward[i];
         if ((i + 1) % lastDimensionSize == 0) {
-            int startIndex = i / lastDimensionSize;
+            const int startIndex = (i / lastDimensionSize) * lastDimensionSize;
             for (int j = 0; j < lastDimensionSize; j++) {
-                values.push_back(oldValuesBackward[startIndex * lastDimensionSize + j] - total);
+                values[startIndex + j] = oldValuesBackward[startIndex + j] - total;
             }
             total = 0.0;
         }
     }
-    return tensor.hadamardProduct(Tensor(values, tensor.getShape()));
+    return tensor.hadamardProduct(Tensor(values, tensor.getShape(), tensor.getShapeSize()));
 }

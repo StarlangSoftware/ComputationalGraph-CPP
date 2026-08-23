@@ -9,14 +9,14 @@
  * @param value The tensor whose values are to be negated.
  * @return The negated tensor.
  */
-Tensor Negation::calculate(const Tensor &value) {
-    vector<double> values;
-    vector<double> oldValues = value.getData();
-    values.reserve(oldValues.size());
-    for (const auto &oldValue : oldValues) {
-        values.push_back(-oldValue);
+FunctionResults Negation::calculate(const Tensor &value) {
+    const double* oldValues = value.getData();
+    const int size = value.getSize();
+    auto* values = new double[size];
+    for (int i = 0; i < size; i++) {
+        values[i] = -oldValues[i];
     }
-    return Tensor(values, value.getShape());
+    return FunctionResults(Tensor(values, value.getShape(), value.getShapeSize()));
 }
 
 /**
@@ -26,11 +26,11 @@ Tensor Negation::calculate(const Tensor &value) {
  * @return Gradient value of the corresponding node.
  */
 Tensor Negation::derivative(const Tensor &value, const Tensor &backward) {
-    vector<double> values;
-    vector<double> backwardValues = backward.getData();
-    values.reserve(backwardValues.size());
-    for (const auto &backward_value : backwardValues) {
-        values.push_back(-backward_value);
+    const double* backwardValues = backward.getData();
+    const int size = backward.getSize();
+    auto* values = new double[size];
+    for (int i = 0; i < size; i++) {
+        values[i] = -backwardValues[i];
     }
-    return Tensor(values, value.getShape());
+    return Tensor(values, value.getShape(), value.getShapeSize());
 }

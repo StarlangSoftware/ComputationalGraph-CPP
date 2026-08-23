@@ -2,8 +2,8 @@
 // Created by Olcay Taner YILDIZ on 30.01.2026.
 //
 
-#ifndef COMPUTATIONALGRAPH_NEURALNETWORK_H
-#define COMPUTATIONALGRAPH_NEURALNETWORK_H
+#ifndef COMPUTATIONALGRAPH_NEURALNET_H
+#define COMPUTATIONALGRAPH_NEURALNET_H
 #include "../src/ComputationalGraph.h"
 
 static double irisData[150][5] = {{5.1,3.5,1.4,0.2,0},
@@ -157,13 +157,18 @@ static double irisData[150][5] = {{5.1,3.5,1.4,0.2,0},
 {6.2,3.4,5.4,2.3,2},
 {5.9,3.0,5.1,1.8,2}};
 
-class NeuralNetwork : public ComputationalGraph{
+class NeuralNet : public ComputationalGraph {
 public:
-    void createIrisDataset(vector<Tensor>& trainSet, vector<Tensor>& testSet);
-    ClassificationPerformance test(vector<Tensor> testSet) override;
+    explicit NeuralNet(NeuralNetworkParameter* parameters);
+    static void createIrisDataset(vector<Tensor>& trainSet, vector<Tensor>& testSet);
+    void train(vector<Tensor>& trainSet) override;
+    ClassificationPerformance test(vector<Tensor>& testSet) override;
 protected:
-    vector<int> getClassLabels(ComputationalNode *outputNode) override;    Tensor createInputTensor(const Tensor& instance);
+    vector<double> getOutputValue(const Tensor& outputValue) override;
+private:
+    static Tensor createInputTensor(const Tensor& instance);
+    static Tensor setClassLabelNode(int classLabel);
 };
 
 
-#endif //COMPUTATIONALGRAPH_NEURALNETWORK_H
+#endif //COMPUTATIONALGRAPH_NEURALNET_H

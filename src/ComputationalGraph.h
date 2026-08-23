@@ -5,12 +5,16 @@
 #ifndef COMPUTATIONAL_GRAPH_WITH_TENSOR_H
 #define COMPUTATIONAL_GRAPH_WITH_TENSOR_H
 
-#include <vector>
+#include <deque>
 #include <map>
-#include <queue>
+#include <random>
+#include <set>
+#include <vector>
 
 #include "NeuralNetworkParameter.h"
 #include "Tensor.h"
+#include "Function/Function.h"
+#include "Function/FunctionCombiner.h"
 #include "Node/ComputationalNode.h"
 #include "Node/MultiplicationNode.h"
 #include "Performance/ClassificationPerformance.h"
@@ -19,53 +23,62 @@ using namespace std;
 
 class ComputationalGraph {
 private:
-    map<ComputationalNode*, vector<ComputationalNode*>> nodeMap;
-    map<ComputationalNode*, vector<ComputationalNode*>> reverseNodeMap;
-    void computeIfAbsent(map<ComputationalNode*, vector<ComputationalNode*>>& map, ComputationalNode* first, ComputationalNode* second);
+    ComputationalNode* outputNode = nullptr;
+    vector<ComputationalNode*> inputNodes;
+    vector<ComputationalNode*> leafNodes;
+    set<ComputationalNode*> nodes;
+    vector<FunctionCombiner*> functionCombiners;
+    void registerNode(ComputationalNode* node);
     deque<ComputationalNode*> sortRecursive(ComputationalNode* node, set<ComputationalNode*>& visited);
     deque<ComputationalNode*> topologicalSort();
     void clearRecursive(set<ComputationalNode*>& visited, ComputationalNode* node);
     void clear();
-    vector<int> transposeAxes(int length);
-    Tensor getBiasedPartial(const Tensor &tensor);
-    Tensor calculateDerivative(ComputationalNode* node, ComputationalNode* child);
-    void calculateRMinusY(ComputationalNode* output, const vector<int>& classLabelIndex);
-    void getBiased(ComputationalNode* tensor);
+    static void transposeAxes(int length, int* axes);
+    static Tensor calculateDerivative(ComputationalNode* node, ComputationalNode* child);
+    static void getBiased(ComputationalNode* tensor);
+    vector<double> forwardCalculation(bool isTraining);
 
 public:
+    explicit ComputationalGraph(NeuralNetworkParameter* parameters);
+    virtual ~ComputationalGraph();
+
     /**
-     * Trains the computational graph using the given training set and parameters.
+     * Trains the computational graph using the given training set.
      * @param trainSet The training set.
-     * @param parameters The parameters of the computational graph.
      */
-    virtual void train(vector<Tensor> trainSet, NeuralNetworkParameter parameters) = 0;
+    virtual void train(vector<Tensor>& trainSet) = 0;
 
     /**
      * Tests the computational graph on the given test set.
      * @param testSet The test set.
      * @return The classification performance of the computational graph on the test set.
      */
-    virtual ClassificationPerformance test(vector<Tensor> testSet) = 0;
-    ~ComputationalGraph();
+    virtual ClassificationPerformance test(vector<Tensor>& testSet) = 0;
 
 protected:
-    vector<ComputationalNode*> inputNodes;
-    ComputationalNode* outputNode = nullptr;
+    NeuralNetworkParameter* parameters;
+
     /**
-     * Retrieves the class label indexes associated with the given output node in the computational graph.
-     * @param outputNode The output node for which the class label indexes are to be retrieved.
-     * @return A list of integers representing the class label indexes.
+     * Computes the output values for a given tensor in the computational graph.
+     * @param outputValue The tensor from which output values are to be computed.
+     * @return A list of double values representing the computed output of the tensor.
      */
-    vector<int> forwardCalculation(bool enableDropout);
-    virtual vector<int> getClassLabels(ComputationalNode* outputNode) = 0;
-    ComputationalNode* addEdge(ComputationalNode* first, MultiplicationNode* second, bool isBiased);
-    ComputationalNode* addEdge(ComputationalNode* first, Function* function, bool isBiased);
+    virtual vector<double> getOutputValue(const Tensor& outputValue) = 0;
+
+    static void shuffle(vector<Tensor>& tensors, default_random_engine& randomEngine);
+    void addInputNode(ComputationalNode* node);
+    [[nodiscard]] ComputationalNode* getInputNode(int index) const;
+    [[nodiscard]] int inputNodeCount() const;
+    ComputationalNode* addEdge(ComputationalNode* first, Function* second, bool isBiased = false);
+    ComputationalNode* addEdge(ComputationalNode* first, FunctionCombiner* second, bool isBiased = false);
+    ComputationalNode* addEdge(ComputationalNode* first, MultiplicationNode* second, bool isBiased = false);
     ComputationalNode* addEdge(ComputationalNode* first, ComputationalNode* second, bool isBiased, bool isHadamard);
     ComputationalNode* addAdditionEdge(ComputationalNode* first, ComputationalNode* second, bool isBiased);
     ComputationalNode* concatEdges(const vector<ComputationalNode*>& nodes, int dimension);
-    void backpropagation(Optimizer* optimizer, const vector<int>& classLabelIndex);
-    [[nodiscard]] vector<int> predict();
-    vector<int> forwardCalculation();
+    ComputationalNode* addLoss(ComputationalNode* outputNode);
+    void backpropagation();
+    vector<double> predict();
+    vector<double> forwardCalculation();
 };
 
 

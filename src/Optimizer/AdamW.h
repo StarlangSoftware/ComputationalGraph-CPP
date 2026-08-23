@@ -10,9 +10,10 @@ class AdamW : public Adam{
 private:
     double weightDecay;
 public:
-    AdamW(double learningRate, double etaDecrease, double beta1, double beta2, double epsilon, double weightDecay);
+    AdamW(Scheduler* scheduler, double beta1, double beta2, double epsilon, double weightDecay);
+    AdamW(Scheduler* scheduler, double beta1, double beta2, double epsilon, double weightDecay, GradientClipping* gradientClipping);
 protected:
-    void setGradients(ComputationalNode &node) override;
+    void setGradients(ComputationalNode* node) override;
 };
 
 

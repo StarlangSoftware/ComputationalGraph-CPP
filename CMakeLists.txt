@@ -6,111 +6,204 @@ set(CMAKE_CXX_FLAGS "-O3")
 find_package(math REQUIRED)
 find_package(classification REQUIRED)
 
-add_library(ComputationalGraph src/Function/Sigmoid.cpp
-        src/Function/ReLU.cpp
-        src/Function/Softmax.cpp
-        src/Function/Tanh.cpp
-        src/Function/Function.h
-        src/Function/Sigmoid.h
-        src/Function/ReLU.h
-        src/Function/Softmax.h
-        src/Function/Tanh.h
-        src/Function/FunctionType.h
+add_library(ComputationalGraph src/Clipping/ClippingByNorm.cpp
+        src/Clipping/ClippingByNorm.h
+        src/Clipping/ClippingByValue.cpp
+        src/Clipping/ClippingByValue.h
+        src/Clipping/GradientClipping.cpp
+        src/Clipping/GradientClipping.h
         src/ComputationalGraph.cpp
         src/ComputationalGraph.h
+        src/Function/AdditionByConstant.cpp
+        src/Function/AdditionByConstant.h
         src/Function/DELU.cpp
         src/Function/DELU.h
+        src/Function/DivideByDimensionSize.cpp
+        src/Function/DivideByDimensionSize.h
         src/Function/Dropout.cpp
         src/Function/Dropout.h
         src/Function/ELU.cpp
         src/Function/ELU.h
+        src/Function/Function.h
+        src/Function/FunctionCombiner.h
+        src/Function/FunctionResults.cpp
+        src/Function/FunctionResults.h
+        src/Function/GELU.cpp
+        src/Function/GELU.h
+        src/Function/Logarithm.cpp
+        src/Function/Logarithm.h
+        src/Function/Mish.cpp
+        src/Function/Mish.h
+        src/Function/MultiplyByConstant.cpp
+        src/Function/MultiplyByConstant.h
         src/Function/Negation.cpp
         src/Function/Negation.h
-        src/Initialization/Initialization.h
+        src/Function/Power.cpp
+        src/Function/Power.h
+        src/Function/ReLU.cpp
+        src/Function/ReLU.h
+        src/Function/SiLU.cpp
+        src/Function/SiLU.h
+        src/Function/Sigmoid.cpp
+        src/Function/Sigmoid.h
+        src/Function/Softmax.cpp
+        src/Function/Softmax.h
+        src/Function/Softplus.cpp
+        src/Function/Softplus.h
+        src/Function/Tanh.cpp
+        src/Function/Tanh.h
+        src/Function/TanhShrink.cpp
+        src/Function/TanhShrink.h
         src/Initialization/HeUniformInitialization.cpp
         src/Initialization/HeUniformInitialization.h
+        src/Initialization/Initialization.h
         src/Initialization/RandomInitialization.cpp
         src/Initialization/RandomInitialization.h
         src/Initialization/UniformXavierInitialization.cpp
         src/Initialization/UniformXavierInitialization.h
+        src/Loss/CrossEntropyLoss.cpp
+        src/Loss/CrossEntropyLoss.h
+        src/Loss/Loss.h
+        src/Loss/MeanBiasError.cpp
+        src/Loss/MeanBiasError.h
+        src/Loss/MeanSquaredErrorLoss.cpp
+        src/Loss/MeanSquaredErrorLoss.h
+        src/NeuralNetworkParameter.cpp
+        src/NeuralNetworkParameter.h
         src/Node/ComputationalNode.cpp
         src/Node/ComputationalNode.h
         src/Node/ConcatenatedNode.cpp
         src/Node/ConcatenatedNode.h
+        src/Node/FunctionNode.cpp
+        src/Node/FunctionNode.h
         src/Node/MultiplicationNode.cpp
         src/Node/MultiplicationNode.h
-        src/Optimizer/Optimizer.cpp
-        src/Optimizer/Optimizer.h
-        src/Optimizer/StochasticGradientDescent.cpp
-        src/Optimizer/StochasticGradientDescent.h
-        src/Optimizer/SGDMomentum.cpp
-        src/Optimizer/SGDMomentum.h
         src/Optimizer/Adam.cpp
         src/Optimizer/Adam.h
         src/Optimizer/AdamW.cpp
         src/Optimizer/AdamW.h
-        src/NeuralNetworkParameter.cpp
-        src/NeuralNetworkParameter.h
+        src/Optimizer/Optimizer.cpp
+        src/Optimizer/Optimizer.h
+        src/Optimizer/SGDMomentum.cpp
+        src/Optimizer/SGDMomentum.h
+        src/Optimizer/StochasticGradientDescent.cpp
+        src/Optimizer/StochasticGradientDescent.h
+        src/Scheduler/CosineAnnealingLR.cpp
+        src/Scheduler/CosineAnnealingLR.h
+        src/Scheduler/ExponentialLR.cpp
+        src/Scheduler/ExponentialLR.h
+        src/Scheduler/Scheduler.cpp
+        src/Scheduler/Scheduler.h
+        src/Scheduler/SequentialLR.cpp
+        src/Scheduler/SequentialLR.h
+        src/Scheduler/StepLR.cpp
+        src/Scheduler/StepLR.h
 )
 
 target_link_libraries(ComputationalGraph math::math classification::classification)
 
-add_executable(Test src/Function/Sigmoid.cpp
-        src/Function/ReLU.cpp
-        src/Function/Softmax.cpp
-        src/Function/Tanh.cpp
-        src/Function/Function.h
-        src/Function/Sigmoid.h
-        src/Function/ReLU.h
-        src/Function/Softmax.h
-        src/Function/Tanh.h
-        src/Function/FunctionType.h
+add_executable(Test src/Clipping/ClippingByNorm.cpp
+        src/Clipping/ClippingByNorm.h
+        src/Clipping/ClippingByValue.cpp
+        src/Clipping/ClippingByValue.h
+        src/Clipping/GradientClipping.cpp
+        src/Clipping/GradientClipping.h
         src/ComputationalGraph.cpp
         src/ComputationalGraph.h
+        src/Function/AdditionByConstant.cpp
+        src/Function/AdditionByConstant.h
         src/Function/DELU.cpp
         src/Function/DELU.h
+        src/Function/DivideByDimensionSize.cpp
+        src/Function/DivideByDimensionSize.h
         src/Function/Dropout.cpp
         src/Function/Dropout.h
         src/Function/ELU.cpp
         src/Function/ELU.h
+        src/Function/Function.h
+        src/Function/FunctionCombiner.h
+        src/Function/FunctionResults.cpp
+        src/Function/FunctionResults.h
+        src/Function/GELU.cpp
+        src/Function/GELU.h
+        src/Function/Logarithm.cpp
+        src/Function/Logarithm.h
+        src/Function/Mish.cpp
+        src/Function/Mish.h
+        src/Function/MultiplyByConstant.cpp
+        src/Function/MultiplyByConstant.h
         src/Function/Negation.cpp
         src/Function/Negation.h
-        src/Initialization/Initialization.h
+        src/Function/Power.cpp
+        src/Function/Power.h
+        src/Function/ReLU.cpp
+        src/Function/ReLU.h
+        src/Function/SiLU.cpp
+        src/Function/SiLU.h
+        src/Function/Sigmoid.cpp
+        src/Function/Sigmoid.h
+        src/Function/Softmax.cpp
+        src/Function/Softmax.h
+        src/Function/Softplus.cpp
+        src/Function/Softplus.h
+        src/Function/Tanh.cpp
+        src/Function/Tanh.h
+        src/Function/TanhShrink.cpp
+        src/Function/TanhShrink.h
         src/Initialization/HeUniformInitialization.cpp
         src/Initialization/HeUniformInitialization.h
+        src/Initialization/Initialization.h
         src/Initialization/RandomInitialization.cpp
         src/Initialization/RandomInitialization.h
         src/Initialization/UniformXavierInitialization.cpp
         src/Initialization/UniformXavierInitialization.h
+        src/Loss/CrossEntropyLoss.cpp
+        src/Loss/CrossEntropyLoss.h
+        src/Loss/Loss.h
+        src/Loss/MeanBiasError.cpp
+        src/Loss/MeanBiasError.h
+        src/Loss/MeanSquaredErrorLoss.cpp
+        src/Loss/MeanSquaredErrorLoss.h
+        src/NeuralNetworkParameter.cpp
+        src/NeuralNetworkParameter.h
         src/Node/ComputationalNode.cpp
         src/Node/ComputationalNode.h
         src/Node/ConcatenatedNode.cpp
         src/Node/ConcatenatedNode.h
+        src/Node/FunctionNode.cpp
+        src/Node/FunctionNode.h
         src/Node/MultiplicationNode.cpp
         src/Node/MultiplicationNode.h
-        src/Optimizer/Optimizer.cpp
-        src/Optimizer/Optimizer.h
-        src/Optimizer/StochasticGradientDescent.cpp
-        src/Optimizer/StochasticGradientDescent.h
-        src/Optimizer/SGDMomentum.cpp
-        src/Optimizer/SGDMomentum.h
         src/Optimizer/Adam.cpp
         src/Optimizer/Adam.h
         src/Optimizer/AdamW.cpp
         src/Optimizer/AdamW.h
-        src/NeuralNetworkParameter.cpp
-        src/NeuralNetworkParameter.h
-        test/LinearPerceptronSingleUnit.cpp
-        test/LinearPerceptronSingleUnit.h
+        src/Optimizer/Optimizer.cpp
+        src/Optimizer/Optimizer.h
+        src/Optimizer/SGDMomentum.cpp
+        src/Optimizer/SGDMomentum.h
+        src/Optimizer/StochasticGradientDescent.cpp
+        src/Optimizer/StochasticGradientDescent.h
+        src/Scheduler/CosineAnnealingLR.cpp
+        src/Scheduler/CosineAnnealingLR.h
+        src/Scheduler/ExponentialLR.cpp
+        src/Scheduler/ExponentialLR.h
+        src/Scheduler/Scheduler.cpp
+        src/Scheduler/Scheduler.h
+        src/Scheduler/SequentialLR.cpp
+        src/Scheduler/SequentialLR.h
+        src/Scheduler/StepLR.cpp
+        src/Scheduler/StepLR.h
         test/ComputationalGraphTest.cpp
-        test/NeuralNetwork.cpp
-        test/NeuralNetwork.h
-        test/LinearPerceptron.cpp
-        test/LinearPerceptron.h
-        test/MultiLayerPerceptron.cpp
-        test/MultiLayerPerceptron.h
-        test/DeepNetwork.cpp
-        test/DeepNetwork.h
+        test/DummyLoss.cpp
+        test/DummyLoss.h
+        test/FeaturesGraph.cpp
+        test/FeaturesGraph.h
+        test/LinearPerceptronSingleInput.cpp
+        test/LinearPerceptronSingleInput.h
+        test/NeuralNet.cpp
+        test/NeuralNet.h
+        test/catch.hpp
 )
 
 target_link_libraries(Test math::math classification::classification)

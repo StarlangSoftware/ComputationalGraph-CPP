@@ -16,7 +16,7 @@ class ComputationalGraphConan(ConanFile):
     settings = "os", "compiler", "build_type", "arch"
     options = {"shared": [True, False], "fPIC": [True, False]}
     default_options = {"shared": False, "fPIC": True}
-    exports_sources = "src/*", "Test/*"
+    exports_sources = "src/*", "test/*"
 
     def layout(self):
         cmake_layout(self, src_folder="src")

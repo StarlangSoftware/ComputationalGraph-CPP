@@ -3,15 +3,13 @@
 //
 
 #include "ELU.h"
-#include "math.h"
+#include <cmath>
 
 ELU::ELU(const double a) {
     this->a = a;
-    this->type = FunctionType::ELU;
 }
 
-ELU::ELU() {
-    this->a = 1.0;
+ELU::ELU() : ELU(1.0) {
 }
 
 /**
@@ -19,18 +17,18 @@ ELU::ELU() {
  * @param value The tensor whose values are to be computed.
  * @return ELU(x).
  */
-Tensor ELU::calculate(const Tensor &value) {
-    vector<double> values;
-    const vector<double> oldValues = value.getData();
-    values.reserve(oldValues.size());
-    for (const double &oldValue : oldValues) {
-        if (oldValue < 0.0) {
-            values.push_back(a * (exp(oldValue) - 1));
+FunctionResults ELU::calculate(const Tensor &value) {
+    const double* oldValues = value.getData();
+    const int size = value.getSize();
+    auto* values = new double[size];
+    for (int i = 0; i < size; i++) {
+        if (oldValues[i] < 0) {
+            values[i] = a * (exp(oldValues[i]) - 1);
         } else {
-            values.push_back(oldValue);
+            values[i] = oldValues[i];
         }
     }
-    return Tensor(values, value.getShape());
+    return FunctionResults(Tensor(values, value.getShape(), value.getShapeSize()));
 }
 
 /**
@@ -40,18 +38,16 @@ Tensor ELU::calculate(const Tensor &value) {
  * @return Gradient value of the corresponding node.
  */
 Tensor ELU::derivative(const Tensor &value, const Tensor &backward) {
-    vector<double> values;
-    const vector<double> oldValues = value.getData();
-    const vector<double> backwardValues = backward.getData();
-    values.reserve(oldValues.size());
-    for (int i = 0; i < oldValues.size(); i++) {
-        const double oldValue = oldValues[i];
-        double backwardValue = backwardValues[i];
-        if (oldValue < 0.0) {
-            values.push_back((oldValue + a) * backwardValue);
+    const double* oldValues = value.getData();
+    const double* backwardValues = backward.getData();
+    const int size = value.getSize();
+    auto* values = new double[size];
+    for (int i = 0; i < size; i++) {
+        if (oldValues[i] < 0) {
+            values[i] = (oldValues[i] + a) * backwardValues[i];
         } else {
-            values.push_back(backwardValue);
+            values[i] = backwardValues[i];
         }
     }
-    return Tensor(values, value.getShape());
+    return Tensor(values, value.getShape(), value.getShapeSize());
 }

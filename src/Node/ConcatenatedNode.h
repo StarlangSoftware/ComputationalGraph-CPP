@@ -9,13 +9,13 @@
 
 class ConcatenatedNode : public ComputationalNode{
 private:
-    map<ComputationalNode, int> indexMap;
+    map<ComputationalNode*, int> indexMap;
     int dimension;
 public:
-    ConcatenatedNode(int dimension);
+    explicit ConcatenatedNode(int dimension);
     [[nodiscard]] int getDimension() const;
-    [[nodiscard]] int getIndex(const ComputationalNode& node) const;
-    void addNode(const ComputationalNode& node);
+    [[nodiscard]] int getIndex(ComputationalNode* node) const;
+    void addNode(ComputationalNode* node);
 };
 
 

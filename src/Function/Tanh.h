@@ -4,7 +4,7 @@
 
 class Tanh : public Function {
 public:
-    [[nodiscard]] Tensor calculate(const Tensor &tensor) override;
+    [[nodiscard]] FunctionResults calculate(const Tensor &tensor) override;
     [[nodiscard]] Tensor derivative(const Tensor &value, const Tensor &backward) override;
 };
 #endif // TANH_H

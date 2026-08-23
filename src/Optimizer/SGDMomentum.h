@@ -4,16 +4,19 @@
 
 #ifndef COMPUTATIONALGRAPH_SGDMOMENTUM_H
 #define COMPUTATIONALGRAPH_SGDMOMENTUM_H
+#include <map>
 #include "Optimizer.h"
 
 
 class SGDMomentum : public Optimizer{
 protected:
-    map<ComputationalNode, vector<double>> velocityMap;
+    map<ComputationalNode*, double*> velocityMap;
     double momentum;
-    void setGradients(ComputationalNode &node) override;
+    void setGradients(ComputationalNode* node) override;
 public:
-    SGDMomentum(double learningRate, double etaDecrease, double momentum);
+    SGDMomentum(Scheduler* scheduler, double momentum);
+    SGDMomentum(Scheduler* scheduler, double momentum, GradientClipping* gradientClipping);
+    ~SGDMomentum() override;
 };
 
 

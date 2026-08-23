@@ -1,17 +1,224 @@
-
 #include "ComputationalGraph.h"
-#include "Node/ConcatenatedNode.h"
-#include <utility>
-#include <Vector.h>
 
-void ComputationalGraph::computeIfAbsent(map<ComputationalNode*, vector<ComputationalNode*>>& map, ComputationalNode* first,
-                                         ComputationalNode* second) {
-    vector<ComputationalNode*> newNodes;
-    if (map.contains(first)) {
-        newNodes = map[first];
+#include <stdexcept>
+
+#include "Node/ConcatenatedNode.h"
+#include "Node/FunctionNode.h"
+
+ComputationalGraph::ComputationalGraph(NeuralNetworkParameter *parameters) {
+    this->parameters = parameters;
+}
+
+ComputationalGraph::~ComputationalGraph() {
+    for (const auto node : nodes) {
+        delete node;
     }
-    newNodes.push_back(second);
-    map[first] = newNodes;
+    for (const auto functionCombiner : functionCombiners) {
+        delete functionCombiner;
+    }
+    delete parameters;
+}
+
+/**
+ * Keeps track of the nodes of the graph in order to deallocate them later.
+ * @param node The node to be registered.
+ */
+void ComputationalGraph::registerNode(ComputationalNode *node) {
+    this->nodes.emplace(node);
+}
+
+/**
+ * Randomly shuffles the elements within the provided list of tensors.
+ * @param tensors The list of tensors to be shuffled.
+ * @param randomEngine The random engine used to generate random indices for shuffling.
+ */
+void ComputationalGraph::shuffle(vector<Tensor> &tensors, default_random_engine &randomEngine) {
+    const int size = static_cast<int>(tensors.size());
+    uniform_int_distribution<int> distribution(0, size - 1);
+    for (int j = 0; j < size; j++) {
+        const int i1 = distribution(randomEngine);
+        const int i2 = distribution(randomEngine);
+        const Tensor tmp = tensors[i1];
+        tensors[i1] = tensors[i2];
+        tensors[i2] = tmp;
+    }
+}
+
+/**
+ * Adds an input node to the computational graph.
+ * @param node The input computational node to be added.
+ */
+void ComputationalGraph::addInputNode(ComputationalNode *node) {
+    registerNode(node);
+    inputNodes.emplace_back(node);
+}
+
+/**
+ * Retrieves the input node from the computational graph at the specified index.
+ * @param index The index of the input node to retrieve.
+ * @return The input computational node located at the specified index.
+ */
+ComputationalNode * ComputationalGraph::getInputNode(const int index) const {
+    return inputNodes[index];
+}
+
+/**
+ * Retrieves the size of the input nodes in the computational graph.
+ * @return The number of input nodes present in the computational graph.
+ */
+int ComputationalGraph::inputNodeCount() const {
+    return static_cast<int>(inputNodes.size());
+}
+
+/**
+ * Adds a node which calculates the given function to the computational graph.
+ * @param first The node whose value is the input of the function.
+ * @param second The function to be calculated.
+ * @param isBiased Indicates whether the new node is biased.
+ * @return The newly created node.
+ */
+ComputationalNode * ComputationalGraph::addEdge(ComputationalNode *first, Function *second, const bool isBiased) {
+    auto* newNode = new FunctionNode(isBiased, second);
+    registerNode(first);
+    registerNode(newNode);
+    first->add(newNode);
+    return newNode;
+}
+
+/**
+ * Adds the sub-graph of the given function combiner to the computational graph.
+ * @param first The node whose value is the input of the function.
+ * @param second The function combiner which creates the sub-graph.
+ * @param isBiased Indicates whether the last node of the sub-graph is biased.
+ * @return The last node of the created sub-graph.
+ */
+ComputationalNode * ComputationalGraph::addEdge(ComputationalNode *first, FunctionCombiner *second, const bool isBiased) {
+    registerNode(first);
+    functionCombiners.emplace_back(second);
+    ComputationalNode* newNode = second->addEdge(first, isBiased);
+    set<ComputationalNode*> visited;
+    deque<ComputationalNode*> queue;
+    queue.emplace_back(first);
+    visited.emplace(first);
+    while (!queue.empty()) {
+        ComputationalNode* currentNode = queue.front();
+        queue.pop_front();
+        registerNode(currentNode);
+        for (int i = 0; i < currentNode->childrenSize(); i++) {
+            ComputationalNode* child = currentNode->getChild(i);
+            if (!visited.contains(child)) {
+                visited.emplace(child);
+                queue.emplace_back(child);
+            }
+        }
+    }
+    return newNode;
+}
+
+/**
+ * Multiplies the values of the given nodes.
+ * @param first The node whose value is the left operand of the multiplication.
+ * @param second The node whose value is the right operand of the multiplication.
+ * @param isBiased Indicates whether the new node is biased.
+ * @return The newly created node.
+ */
+ComputationalNode * ComputationalGraph::addEdge(ComputationalNode *first, MultiplicationNode *second, const bool isBiased) {
+    auto* newNode = new MultiplicationNode(false, isBiased, second->isHadamard(), first);
+    registerNode(first);
+    registerNode(second);
+    registerNode(newNode);
+    first->add(newNode);
+    second->add(newNode);
+    return newNode;
+}
+
+/**
+ * Multiplies the values of the given nodes.
+ * @param first The node whose value is the left operand of the multiplication.
+ * @param second The node whose value is the right operand of the multiplication.
+ * @param isBiased Indicates whether the new node is biased.
+ * @param isHadamard Indicates whether the multiplication is element-wise.
+ * @return The newly created node.
+ */
+ComputationalNode * ComputationalGraph::addEdge(ComputationalNode *first, ComputationalNode *second, const bool isBiased,
+    const bool isHadamard) {
+    auto* newNode = new MultiplicationNode(false, isBiased, isHadamard, first);
+    registerNode(first);
+    registerNode(second);
+    registerNode(newNode);
+    first->add(newNode);
+    second->add(newNode);
+    return newNode;
+}
+
+/**
+ * Adds the values of the given nodes.
+ * @param first The node whose value is the first operand of the addition.
+ * @param second The node whose value is the second operand of the addition.
+ * @param isBiased Indicates whether the new node is biased.
+ * @return The newly created node.
+ */
+ComputationalNode * ComputationalGraph::addAdditionEdge(ComputationalNode *first, ComputationalNode *second,
+    const bool isBiased) {
+    auto* newNode = new ComputationalNode(false, isBiased);
+    registerNode(first);
+    registerNode(second);
+    registerNode(newNode);
+    first->add(newNode);
+    second->add(newNode);
+    return newNode;
+}
+
+/**
+ * Concatenates the given nodes along the given dimension.
+ * @param nodes List of nodes to be concatenated.
+ * @param dimension Dimension along which the nodes need to be concatenated.
+ * @return A new node that connects to the given nodes.
+ */
+ComputationalNode * ComputationalGraph::concatEdges(const vector<ComputationalNode *>& nodes, const int dimension) {
+    auto* newNode = new ConcatenatedNode(dimension);
+    registerNode(newNode);
+    for (const auto node : nodes) {
+        registerNode(node);
+        node->add(newNode);
+        newNode->addNode(node);
+    }
+    return newNode;
+}
+
+/**
+ * Adds a loss to the computational graph based on the provided output node.
+ * Initializes a class label node for use in the loss computation and determines all leaf nodes
+ * in the subgraph stemming from the loss node.
+ * @param outputNode The output node of the computational graph, for which loss needs to be added.
+ * @return The class label node associated with the added loss.
+ */
+ComputationalNode * ComputationalGraph::addLoss(ComputationalNode *outputNode) {
+    auto* classLabelNode = new ComputationalNode();
+    registerNode(outputNode);
+    registerNode(classLabelNode);
+    this->outputNode = outputNode;
+    ComputationalNode* lossNode = parameters->getLossFunction()->addLoss(outputNode, classLabelNode, parameters->getBatchDimension());
+    this->leafNodes.clear();
+    deque<ComputationalNode*> queue;
+    set<ComputationalNode*> visited;
+    queue.emplace_back(lossNode);
+    while (!queue.empty()) {
+        ComputationalNode* currentNode = queue.front();
+        queue.pop_front();
+        registerNode(currentNode);
+        if (currentNode->parentsSize() == 0) {
+            leafNodes.emplace_back(currentNode);
+        }
+        for (int i = 0; i < currentNode->parentsSize(); i++) {
+            ComputationalNode* parent = currentNode->getParent(i);
+            if (!visited.contains(parent)) {
+                visited.emplace(parent);
+                queue.emplace_back(parent);
+            }
+        }
+    }
+    return classLabelNode;
 }
 
 /**
@@ -23,14 +230,13 @@ void ComputationalGraph::computeIfAbsent(map<ComputationalNode*, vector<Computat
 deque<ComputationalNode*> ComputationalGraph::sortRecursive(ComputationalNode *node, set<ComputationalNode *>& visited) {
     deque<ComputationalNode*> queue;
     visited.emplace(node);
-    if (nodeMap.contains(node)) {
-        for (const auto child : nodeMap[node]) {
-            if (!visited.contains(child)) {
-                deque<ComputationalNode*> result = sortRecursive(child, visited);
-                while (!result.empty()) {
-                    queue.emplace_back(result.front());
-                    result.pop_front();
-                }
+    for (int i = 0; i < node->childrenSize(); i++) {
+        ComputationalNode* child = node->getChild(i);
+        if (!visited.contains(child)) {
+            deque<ComputationalNode*> result = sortRecursive(child, visited);
+            while (!result.empty()) {
+                queue.emplace_back(result.front());
+                result.pop_front();
             }
         }
     }
@@ -45,9 +251,9 @@ deque<ComputationalNode*> ComputationalGraph::sortRecursive(ComputationalNode *n
 deque<ComputationalNode *> ComputationalGraph::topologicalSort() {
     deque<ComputationalNode*> sortedList;
     set<ComputationalNode*> visited;
-    for (const auto& node : nodeMap) {
-        if (!visited.contains(node.first)) {
-            deque<ComputationalNode*> queue = sortRecursive(node.first, visited);
+    for (const auto node : leafNodes) {
+        if (!visited.contains(node)) {
+            deque<ComputationalNode*> queue = sortRecursive(node, visited);
             while (!queue.empty()) {
                 sortedList.emplace_back(queue.front());
                 queue.pop_front();
@@ -66,11 +272,10 @@ void ComputationalGraph::clearRecursive(set<ComputationalNode *>& visited, Compu
         node->setValueNull();
     }
     node->setBackwardNull();
-    if (nodeMap.contains(node)) {
-        for (const auto child : nodeMap[node]) {
-            if (!visited.contains(child)) {
-                clearRecursive(visited, child);
-            }
+    for (int i = 0; i < node->childrenSize(); i++) {
+        ComputationalNode* child = node->getChild(i);
+        if (!visited.contains(child)) {
+            clearRecursive(visited, child);
         }
     }
 }
@@ -80,43 +285,23 @@ void ComputationalGraph::clearRecursive(set<ComputationalNode *>& visited, Compu
  */
 void ComputationalGraph::clear() {
     set<ComputationalNode*> visited;
-    for (const auto& node : nodeMap) {
-        if (!visited.contains(node.first)) {
-            clearRecursive(visited, node.first);
+    for (const auto node : leafNodes) {
+        if (!visited.contains(node)) {
+            clearRecursive(visited, node);
         }
     }
-}
-
-vector<int> ComputationalGraph::transposeAxes(const int length) {
-    vector<int> axes;
-    axes.reserve(length);
-    for (int i = 0; i < length - 2; i++) {
-        axes.emplace_back(i);
-    }
-    axes.emplace_back(length - 1);
-    axes.emplace_back(length - 2);
-    return axes;
 }
 
 /**
- * Removes the bias term from the tensor.
- * @param tensor for which the bias term needs to be removed.
- * @return Tensor without bias term.
+ * Swaps the last two dimensions of the Tensor.
+ * @param length dimension size.
  */
-Tensor ComputationalGraph::getBiasedPartial(const Tensor &tensor) {
-    vector<int> endIndexes;
-    vector<int> startIndexes;
-    endIndexes.reserve(tensor.getShape().size());
-    startIndexes.reserve(tensor.getShape().size());
-    for (int i = 0; i < tensor.getShape().size(); i++) {
-        startIndexes.emplace_back(0);
-        if (i == tensor.getShape().size() - 1) {
-            endIndexes.emplace_back(tensor.getShape()[i] - 1);
-        } else {
-            endIndexes.emplace_back(tensor.getShape()[i]);
-        }
+void ComputationalGraph::transposeAxes(const int length, int *axes) {
+    for (int i = 0; i < length - 2; i++) {
+        axes[i] = i;
     }
-    return tensor.partial(startIndexes, endIndexes);
+    axes[length - 1] = length - 2;
+    axes[length - 2] = length - 1;
 }
 
 /**
@@ -126,195 +311,113 @@ Tensor ComputationalGraph::getBiasedPartial(const Tensor &tensor) {
  * @return The gradient tensor.
  */
 Tensor ComputationalGraph::calculateDerivative(ComputationalNode *node, ComputationalNode *child) {
-    vector<ComputationalNode*> reverseChildren = reverseNodeMap[child];
-    auto backward = Tensor({0});
+    if (child->getNodeType() == FUNCTION_NODE_TYPE) {
+        return ((FunctionNode*) child)->derivative();
+    }
+    Tensor backward;
     if (child->isBiased()) {
-        backward = getBiasedPartial(child->getBackward());
+        backward = ComputationalNode::getBiasedPartial(child->getBackward());
     } else {
         backward = child->getBackward();
     }
-    if (child->getFunction() != nullptr) {
-        Function* function = child->getFunction();
-        Tensor childValue = Tensor({0});
-        if (child->isBiased()) {
-            childValue = getBiasedPartial(child->getValue());
-        } else {
-            childValue = child->getValue();
-        }
-        return function->derivative(childValue, backward);
-    } else {
-        if (child->getNodeType() == CONCATENATED_NODE_TYPE) {
-            auto* _child = (ConcatenatedNode*)child;
-            int index = _child->getIndex(*node);
-            int blockSize = backward.getShape()[_child->getDimension()] / reverseChildren.size();
-            int dimensions = blockSize;
-            vector<int> shape;
-            shape.reserve(backward.getShape().size());
-            for (int i = 0; i < backward.getShape().size(); i++) {
-                if (_child->getDimension() > i) {
-                    shape.emplace_back(backward.getShape()[i]);
+    if (child->getNodeType() == CONCATENATED_NODE_TYPE) {
+        auto* _child = (ConcatenatedNode*) child;
+        const int index = _child->getIndex(node);
+        const int shapeSize = backward.getShapeSize();
+        const int blockSize = backward.getShape()[_child->getDimension()] / child->parentsSize();
+        int dimensions = blockSize;
+        auto* shape = new int[shapeSize];
+        for (int i = 0; i < shapeSize; i++) {
+            if (_child->getDimension() > i) {
+                shape[i] = backward.getShape()[i];
+            } else {
+                if (_child->getDimension() < i) {
+                    dimensions *= backward.getShape()[i];
+                    shape[i] = backward.getShape()[i];
                 } else {
-                    if (_child->getDimension() < i) {
-                        dimensions *= backward.getShape()[i];
-                        shape.emplace_back(backward.getShape()[i]);
-                    } else {
-                        shape.emplace_back(blockSize);
-                    }
+                    shape[i] = blockSize;
                 }
             }
-            vector<double> childValues = backward.getData();
-            vector<double> newValues;
-            int i = index * dimensions;
-            while (i < childValues.size()) {
-                for (int k = 0; k < dimensions; k++) {
-                    newValues.emplace_back(childValues[i + k]);
-                }
-                i += reverseChildren.size() * dimensions;
-            }
-            return Tensor(newValues, shape);
-        } else {
-            if (child->getNodeType() == MULTIPLICATION_NODE_TYPE) {
-                auto* _child = (MultiplicationNode*)child;
-                ComputationalNode* left = reverseChildren[0];
-                ComputationalNode* right = reverseChildren[1];
-                if (left == node) {
-                    Tensor rightValue = right->getValue();
-                    if (_child->isHadamard()) {
-                        return rightValue.hadamardProduct(backward);
-                    }
-                    return backward.multiply(rightValue.transpose(transposeAxes(rightValue.getShape().size())));
-                }
-                Tensor leftValue = left->getValue();
-                if (_child->isHadamard()) {
-                    return leftValue.hadamardProduct(backward);
-                }
-                if (!left->isValueNull()) {
-                    return leftValue.transpose(transposeAxes(leftValue.getShape().size())).multiply(backward);
-                }
-            }
-            return backward;
         }
+        const double* childValues = backward.getData();
+        const int childSize = backward.getSize();
+        const int step = child->parentsSize() * dimensions;
+        auto* newValues = new double[childSize / child->parentsSize()];
+        int newIndex = 0;
+        for (int i = index * dimensions; i < childSize; i += step) {
+            for (int k = 0; k < dimensions; k++) {
+                newValues[newIndex++] = childValues[i + k];
+            }
+        }
+        Tensor result = Tensor(newValues, shape, shapeSize);
+        delete[] shape;
+        return result;
     }
-}
-
-ComputationalNode* ComputationalGraph::addEdge(ComputationalNode* first, MultiplicationNode* second, const bool isBiased) {
-    ComputationalNode* newNode = new MultiplicationNode(false, isBiased, second->isHadamard(), first);
-    computeIfAbsent(nodeMap, first, newNode);
-    computeIfAbsent(reverseNodeMap, newNode, first);
-    computeIfAbsent(nodeMap, second, newNode);
-    computeIfAbsent(reverseNodeMap, newNode, second);
-    return newNode;
-}
-
-ComputationalNode * ComputationalGraph::addEdge(ComputationalNode *first, Function *function, const bool isBiased) {
-    auto* newNode = new ComputationalNode(false, function, isBiased);
-    computeIfAbsent(nodeMap, first, newNode);
-    computeIfAbsent(reverseNodeMap, newNode, first);
-    return newNode;
-}
-
-ComputationalNode * ComputationalGraph::addEdge(ComputationalNode *first, ComputationalNode *second, const bool isBiased,
-    bool isHadamard) {
-    auto* newNode = new MultiplicationNode(false, isBiased, isHadamard, first);
-    computeIfAbsent(nodeMap, first, newNode);
-    computeIfAbsent(reverseNodeMap, newNode, first);
-    computeIfAbsent(nodeMap, second, newNode);
-    computeIfAbsent(reverseNodeMap, newNode, second);
-    return newNode;
-}
-
-ComputationalNode * ComputationalGraph::addAdditionEdge(ComputationalNode *first, ComputationalNode *second,
-    const bool isBiased) {
-    auto* newNode = new ComputationalNode(false, nullptr, isBiased);
-    computeIfAbsent(nodeMap, first, newNode);
-    computeIfAbsent(reverseNodeMap, newNode, first);
-    computeIfAbsent(nodeMap, second, newNode);
-    computeIfAbsent(reverseNodeMap, newNode, second);
-    return newNode;
+    if (child->getNodeType() == MULTIPLICATION_NODE_TYPE) {
+        auto* _child = (MultiplicationNode*) child;
+        ComputationalNode* left = child->getParent(0);
+        ComputationalNode* right = child->getParent(1);
+        if (left == node) {
+            Tensor rightValue = right->getValue();
+            if (_child->isHadamard()) {
+                return rightValue.hadamardProduct(backward);
+            }
+            auto* axes = new int[rightValue.getShapeSize()];
+            transposeAxes(rightValue.getShapeSize(), axes);
+            Tensor result = backward.multiply(rightValue.transpose(axes));
+            delete[] axes;
+            return result;
+        }
+        Tensor leftValue = left->getValue();
+        if (_child->isHadamard()) {
+            return leftValue.hadamardProduct(backward);
+        }
+        if (left->isValueNull()) {
+            throw invalid_argument("Backward and/or left child values are null.");
+        }
+        auto* axes = new int[leftValue.getShapeSize()];
+        transposeAxes(leftValue.getShapeSize(), axes);
+        Tensor result = leftValue.transpose(axes).multiply(backward);
+        delete[] axes;
+        return result;
+    }
+    return backward;
 }
 
 /**
- * Concatenates the given nodes along the given dimension.
- * @param nodes List of nodes to be concatenated.
- * @param dimension Dimension along which the nodes need to be concatenated.
- * @return A new node that connects to the given nodes.
+ * Performs backpropagation on the computational graph.
  */
-ComputationalNode * ComputationalGraph::concatEdges(const vector<ComputationalNode *>& nodes, const int dimension) {
-    auto* newNode = new ConcatenatedNode(dimension);
-    for (const auto node : nodes) {
-        computeIfAbsent(nodeMap, node, newNode);
-        computeIfAbsent(reverseNodeMap, newNode, node);
-        newNode->addNode(*node);
-    }
-    return newNode;
-}
-
-void ComputationalGraph::backpropagation(Optimizer *optimizer, const vector<int>& classLabelIndex) {
+void ComputationalGraph::backpropagation() {
     deque<ComputationalNode*> sortedNodes = topologicalSort();
-    ComputationalNode* outputNode = sortedNodes.front();
-    sortedNodes.pop_front();
-    calculateRMinusY(outputNode, classLabelIndex);
-    if (!sortedNodes.empty()) {
-        ComputationalNode* first = sortedNodes.front();
-        sortedNodes.pop_front();
-        first->setBackward(outputNode->getBackward());
+    if (sortedNodes.empty()) {
+        return;
     }
+    ComputationalNode* lossNode = sortedNodes.front();
+    sortedNodes.pop_front();
+    const Tensor& lossValue = lossNode->getValue();
+    auto* backward = new double[lossValue.getSize()];
+    for (int i = 0; i < lossValue.getSize(); i++) {
+        backward[i] = 1.0;
+    }
+    lossNode->setBackward(Tensor(backward, lossValue.getShape(), lossValue.getShapeSize()));
     while (!sortedNodes.empty()) {
         ComputationalNode* node = sortedNodes.front();
         sortedNodes.pop_front();
-        vector<ComputationalNode*> children = nodeMap[node];
-        if (!children.empty()) {
-            for (const auto child : children) {
-                Tensor derivative = calculateDerivative(node, child);
-                if (node->isBackwardNull()) {
-                    node->setBackward(derivative);
-                } else {
-                    node->setBackward(node->getBackward().add(derivative));
-                }
+        for (int i = 0; i < node->childrenSize(); i++) {
+            ComputationalNode* child = node->getChild(i);
+            if (child->parentsSize() == 0) {
+                continue;
+            }
+            Tensor derivative = calculateDerivative(node, child);
+            if (node->isBackwardNull()) {
+                node->setBackward(derivative);
+            } else {
+                node->setBackward(node->getBackward().add(derivative));
             }
         }
     }
-    optimizer->updateValues(nodeMap);
+    this->parameters->getOptimizer()->updateValues(this->leafNodes);
     clear();
-}
-
-/**
- * Perform a forward pass and return predicted class indices.
- * @return A list of predicted class indices.
- */
-vector<int> ComputationalGraph::predict() {
-    vector<int> classLabels = forwardCalculation(false);
-    clear();
-    return classLabels;
-}
-
-/**
- * Perform a forward pass for the training phase.
- * @return A list of predicted class indices.
- */
-vector<int> ComputationalGraph::forwardCalculation() {
-    return forwardCalculation(true);
-}
-
-/**
- * Computes the difference between the predicted and actual values (R - Y).
- * @param output The output node of the computational graph.
- * @param classLabelIndex A list of true class labels (index of the correct class for each sample).
- */
-void ComputationalGraph::calculateRMinusY(ComputationalNode *output, const vector<int>& classLabelIndex) {
-    vector<double> values;
-    const vector<double> outputValues = output->getValue().getData();
-    values.reserve(outputValues.size());
-    int lastDimension = output->getValue().getShape()[output->getValue().getShape().size() - 1];
-    for (int i = 0; i < outputValues.size(); i++) {
-        if (i % lastDimension == classLabelIndex[i / lastDimension]) {
-            values.push_back(1 - outputValues[i]);
-        } else {
-            values.push_back(-outputValues[i]);
-        }
-    }
-    const Tensor backward = Tensor(values, output->getValue().getShape());
-    output->setBackward(backward);
 }
 
 /**
@@ -322,43 +425,61 @@ void ComputationalGraph::calculateRMinusY(ComputationalNode *output, const vecto
  * @param tensor The node whose value needs to be biased.
  */
 void ComputationalGraph::getBiased(ComputationalNode *tensor) {
-    int lastDimensionSize = tensor->getValue().getShape()[tensor->getValue().getShape().size() - 1];
-    vector<double> values;
-    vector<double> oldValues = tensor->getValue().getData();
-    for (int i = 0; i < oldValues.size(); i++) {
-        values.push_back(oldValues[i]);
+    const Tensor& value = tensor->getValue();
+    const int shapeSize = value.getShapeSize();
+    const int* oldShape = value.getShape();
+    const int lastDimensionSize = oldShape[shapeSize - 1];
+    const double* oldValues = value.getData();
+    const int oldSize = value.getSize();
+    const int rowCount = oldSize / lastDimensionSize;
+    auto* values = new double[oldSize + rowCount];
+    int index = 0;
+    for (int i = 0; i < oldSize; i++) {
+        values[index++] = oldValues[i];
         if ((i + 1) % lastDimensionSize == 0) {
-            values.push_back(1.0);
+            values[index++] = 1.0;
         }
     }
-    vector<int> shape;
-    shape.reserve(tensor->getValue().getShape().size());
-    for (int i = 0; i < tensor->getValue().getShape().size(); i++) {
-        if (i == tensor->getValue().getShape().size() - 1) {
-            shape.push_back(tensor->getValue().getShape()[i] + 1);
+    auto* shape = new int[shapeSize];
+    for (int i = 0; i < shapeSize; i++) {
+        if (i == shapeSize - 1) {
+            shape[i] = oldShape[i] + 1;
         } else {
-            shape.push_back(tensor->getValue().getShape()[i]);
+            shape[i] = oldShape[i];
         }
     }
-    auto biasedValue = Tensor(values, shape);
-    tensor->setValue(biasedValue);
+    tensor->setValue(Tensor(values, shape, shapeSize));
+    delete[] shape;
 }
 
-ComputationalGraph::~ComputationalGraph() {
-    delete outputNode;
-    for (const auto& node : nodeMap) {
-        delete node.first;
-    }
+/**
+ * Perform a forward pass and return the predicted values.
+ * @return A list of predicted values.
+ */
+vector<double> ComputationalGraph::predict() {
+    vector<double> outputValues = forwardCalculation(false);
+    clear();
+    return outputValues;
+}
+
+/**
+ * Perform a forward pass for the training phase.
+ * @return A list of predicted values.
+ */
+vector<double> ComputationalGraph::forwardCalculation() {
+    return forwardCalculation(true);
 }
 
 /**
  * Perform a forward pass through the computational graph.
- * @param enableDropout Whether to enable dropout or not.
- * @return A list of predicted class indices.
+ * @param isTraining indicates whether the forward pass is for training or inference.
+ * @return A list of predicted values.
  */
-vector<int> ComputationalGraph::forwardCalculation(bool enableDropout) {
+vector<double> ComputationalGraph::forwardCalculation(const bool isTraining) {
     deque<ComputationalNode*> sortedNodes = topologicalSort();
-    ComputationalNode* outputNode = sortedNodes.front();
+    if (sortedNodes.empty()) {
+        return {};
+    }
     map<ComputationalNode*, vector<ComputationalNode*>> concatenatedNodeMap;
     map<ComputationalNode*, int> counterMap;
     while (sortedNodes.size() > 1) {
@@ -367,38 +488,41 @@ vector<int> ComputationalGraph::forwardCalculation(bool enableDropout) {
         if (currentNode->isBiased()) {
             getBiased(currentNode);
         }
-        if (nodeMap.contains(currentNode)) {
-            vector<ComputationalNode*> children = nodeMap[currentNode];
-            for (const auto child : children) {
+        if (currentNode->isValueNull()) {
+            throw invalid_argument("leaf node's value must be initialized first.");
+        }
+        if (currentNode->childrenSize() > 0) {
+            if (currentNode == outputNode && !isTraining) {
+                break;
+            }
+            for (int t = 0; t < currentNode->childrenSize(); t++) {
+                ComputationalNode* child = currentNode->getChild(t);
                 if (child->isValueNull()) {
-                    if (child->getFunction() != nullptr) {
-                        Function* function = child->getFunction();
+                    if (child->getNodeType() == FUNCTION_NODE_TYPE) {
+                        auto* functionNode = (FunctionNode*) child;
                         Tensor currentValue = currentNode->getValue();
-                        if (function->type == FunctionType::DROPOUT) {
-                            if (enableDropout) {
-                                child->setValue(function->calculate(currentValue));
+                        if (functionNode->isDropout()) {
+                            if (isTraining) {
+                                functionNode->calculate(currentValue);
                             } else {
-                                child->setValue(Tensor(currentValue.getData(), currentValue.getShape()));
+                                functionNode->setValue(currentValue);
                             }
                         } else {
-                            child->setValue(function->calculate(currentValue));
+                            functionNode->calculate(currentValue);
                         }
                     } else {
                         if (child->getNodeType() == CONCATENATED_NODE_TYPE) {
+                            auto* concatenatedNode = (ConcatenatedNode*) child;
                             if (!concatenatedNodeMap.contains(child)) {
-                                vector<ComputationalNode*> items;
-                                items.reserve(reverseNodeMap[child].size());
-                                concatenatedNodeMap[child] = vector<ComputationalNode*>();
-                            }
-                            concatenatedNodeMap[child][((ConcatenatedNode*)child)->getIndex(*currentNode)] = currentNode;
-                            if (!counterMap.contains(child)) {
+                                concatenatedNodeMap[child] = vector<ComputationalNode*>(child->parentsSize(), nullptr);
                                 counterMap[child] = 0;
                             }
+                            concatenatedNodeMap[child][concatenatedNode->getIndex(currentNode)] = currentNode;
                             counterMap[child]++;
-                            if (reverseNodeMap[child].size() == counterMap[child]) {
+                            if (child->parentsSize() == counterMap[child]) {
                                 child->setValue(concatenatedNodeMap[child][0]->getValue());
                                 for (int i = 1; i < concatenatedNodeMap[child].size(); i++) {
-                                    child->setValue(child->getValue().concat(concatenatedNodeMap[child][i]->getValue(), ((ConcatenatedNode*) child)->getDimension()));
+                                    child->setValue(child->getValue().concat(concatenatedNodeMap[child][i]->getValue(), concatenatedNode->getDimension()));
                                 }
                             }
                         } else {
@@ -427,6 +551,5 @@ vector<int> ComputationalGraph::forwardCalculation(bool enableDropout) {
             }
         }
     }
-    return getClassLabels(outputNode);
+    return getOutputValue(this->outputNode->getValue());
 }
-

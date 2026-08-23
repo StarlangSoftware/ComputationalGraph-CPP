@@ -1,19 +1,19 @@
 #include "Tanh.h"
-#include <math.h>
+#include <cmath>
 
 /**
  * Computes the Tanh activation for the given tensor.
  * @param tensor The tensor whose values are to be computed.
  * @return Tanh(x).
  */
-Tensor Tanh::calculate(const Tensor &tensor) {
-    vector<double> values;
-    vector<double> oldValues = tensor.getData();
-    values.reserve(oldValues.size());
-    for (double oldValue : oldValues) {
-        values.push_back(tanh(oldValue));
+FunctionResults Tanh::calculate(const Tensor &tensor) {
+    const double* oldValues = tensor.getData();
+    const int size = tensor.getSize();
+    auto* values = new double[size];
+    for (int i = 0; i < size; i++) {
+        values[i] = tanh(oldValues[i]);
     }
-    return Tensor(values, tensor.getShape());
+    return FunctionResults(Tensor(values, tensor.getShape(), tensor.getShapeSize()));
 }
 
 /**
@@ -23,14 +23,13 @@ Tensor Tanh::calculate(const Tensor &tensor) {
  * @return Gradient value of the corresponding node.
  */
 Tensor Tanh::derivative(const Tensor &value, const Tensor &backward) {
-    vector<double> values;
-    vector<double> oldValues = value.getData();
-    vector<double> backwardValues = backward.getData();
-    values.reserve(oldValues.size());
-    for (int i = 0; i < oldValues.size(); i++) {
-        double oldValue = oldValues[i];
-        double backwardValue = backwardValues[i];
-        values.push_back((1 - oldValue * oldValue) * backwardValue);
+    const double* oldValues = value.getData();
+    const double* backwardValues = backward.getData();
+    const int size = value.getSize();
+    auto* values = new double[size];
+    for (int i = 0; i < size; i++) {
+        const double oldValue = oldValues[i];
+        values[i] = (1 - oldValue * oldValue) * backwardValues[i];
     }
-    return Tensor(values, value.getShape());
+    return Tensor(values, value.getShape(), value.getShapeSize());
 }

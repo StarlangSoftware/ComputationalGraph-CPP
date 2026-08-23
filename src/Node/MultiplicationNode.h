@@ -15,13 +15,15 @@ private:
 public:
     MultiplicationNode(bool learnable, bool isBiased, bool isHadamard);
     MultiplicationNode(bool learnable, bool isBiased, bool isHadamard, ComputationalNode* priorityNode);
-    MultiplicationNode(bool learnable, bool isBiased, Tensor value, bool isHadamard);
-    MultiplicationNode(bool learnable, Tensor value);
-    MultiplicationNode(Tensor value);
+    MultiplicationNode(bool learnable, bool isBiased, const Tensor& value, bool isHadamard);
+    MultiplicationNode(bool learnable, const Tensor& value);
+    explicit MultiplicationNode(const Tensor& value);
     MultiplicationNode(bool learnable, bool isBiased);
+    MultiplicationNode();
     [[nodiscard]] bool isHadamard() const;
     [[nodiscard]] ComputationalNode* getPriorityNode() const;
     [[nodiscard]] bool isPriorityNull() const;
+    [[nodiscard]] string to_string() const override;
 };
 
 

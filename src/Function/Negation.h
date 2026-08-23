@@ -8,7 +8,7 @@
 
 class Negation : public Function {
 public:
-    [[nodiscard]] Tensor calculate(const Tensor &value) override;
+    [[nodiscard]] FunctionResults calculate(const Tensor &value) override;
     [[nodiscard]] Tensor derivative(const Tensor &value, const Tensor &backward) override;
 };
 

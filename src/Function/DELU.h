@@ -15,7 +15,7 @@ private:
 public:
     DELU(double a, double b, double xc);
     DELU();
-    [[nodiscard]] Tensor calculate(const Tensor &value) override;
+    [[nodiscard]] FunctionResults calculate(const Tensor &value) override;
     [[nodiscard]] Tensor derivative(const Tensor &value, const Tensor &backward) override;
 };
 

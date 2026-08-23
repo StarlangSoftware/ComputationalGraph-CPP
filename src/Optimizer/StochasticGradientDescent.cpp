@@ -4,19 +4,26 @@
 
 #include "StochasticGradientDescent.h"
 
-StochasticGradientDescent::StochasticGradientDescent(const double learningRate, const double etaDecrease) : Optimizer(learningRate, etaDecrease){
+StochasticGradientDescent::StochasticGradientDescent(Scheduler* scheduler) : Optimizer(scheduler){
+}
+
+StochasticGradientDescent::StochasticGradientDescent(Scheduler *scheduler, GradientClipping *gradientClipping) : Optimizer(scheduler, gradientClipping) {
 }
 
 /**
  * Sets the gradients (backward values) of the node to the learning rate times the backward values.
  * @param node The node whose gradients are to be set.
  */
-void StochasticGradientDescent::setGradients(ComputationalNode &node) {
-    vector<double> values;
-    vector<double> backward = node.getBackward().getData();
-    values.reserve(backward.size());
-    for (const double& value : backward) {
-        values.push_back(value * learningRate);
+void StochasticGradientDescent::setGradients(ComputationalNode* node) {
+    const Tensor& backward = node->getBackward();
+    const double* backwardValues = backward.getData();
+    const int size = backward.getSize();
+    const int* shape = backward.getShape();
+    const int shapeSize = backward.getShapeSize();
+    const double learningRate = getLearningRate();
+    auto* values = new double[size];
+    for (int i = 0; i < size; i++) {
+        values[i] = backwardValues[i] * learningRate;
     }
-    node.setBackward(Tensor(values, node.getBackward().getShape()));
+    node->setBackward(Tensor(values, shape, shapeSize));
 }

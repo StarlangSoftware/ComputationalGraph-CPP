@@ -1,41 +1,33 @@
 #include "ReLU.h"
 
-#include <Matrix.h>
-
 /**
  * Computes the ReLU activation for the given tensor.
  * @param value The tensor whose values are to be computed.
  * @return ReLU(x).
  */
-Tensor ReLU::calculate(const Tensor& value) {
-    vector<double> values;
-    const vector<double> oldValues = value.getData();
-    values.reserve(oldValues.size());
-    for (const double& oldValue : oldValues) {
-        values.push_back(max(oldValue, 0.0));
+FunctionResults ReLU::calculate(const Tensor &value) {
+    const double* oldValues = value.getData();
+    const int size = value.getSize();
+    auto* values = new double[size];
+    for (int i = 0; i < size; i++) {
+        values[i] = oldValues[i] > 0 ? oldValues[i] : 0.0;
     }
-    return Tensor(values, value.getShape());
+    return FunctionResults(Tensor(values, value.getShape(), value.getShapeSize()));
 }
 
 /**
  * Computes the derivative of the ReLU activation function.
- * @param tensor output of the ReLU(x).
+ * @param value output of the ReLU(x).
  * @param backward Backward tensor.
  * @return Gradient value of the corresponding node.
  */
-Tensor ReLU::derivative(const Tensor& tensor, const Tensor& backward) {
-    vector<double> values;
-    const vector<double> oldValues = tensor.getData();
-    const vector<double> backwardValues = backward.getData();
-    values.reserve(oldValues.size());
-    for (int i = 0; i < oldValues.size(); i++) {
-        const double oldValue = oldValues[i];
-        const double backwardValue = backwardValues[i];
-        if (oldValue > 0) {
-            values.push_back(backwardValue);
-        } else {
-            values.push_back(0.0);
-        }
+Tensor ReLU::derivative(const Tensor &value, const Tensor &backward) {
+    const double* oldValues = value.getData();
+    const double* backwardValues = backward.getData();
+    const int size = value.getSize();
+    auto* values = new double[size];
+    for (int i = 0; i < size; i++) {
+        values[i] = oldValues[i] > 0 ? backwardValues[i] : 0.0;
     }
-    return Tensor(values, tensor.getShape());
+    return Tensor(values, value.getShape(), value.getShapeSize());
 }

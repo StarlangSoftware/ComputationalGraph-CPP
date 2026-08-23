@@ -7,9 +7,9 @@
 #include "Initialization.h"
 
 
-class RandomInitialization : public Initialization{
+class RandomInitialization : public Initialization {
 public:
-    vector<double> initialize(int row, int column, default_random_engine& randomEngine) override;
+    Tensor initialize(const int* shape, int shapeSize, default_random_engine& randomEngine) override;
 };
 
 

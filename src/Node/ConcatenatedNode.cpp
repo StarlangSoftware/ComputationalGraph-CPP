@@ -4,20 +4,19 @@
 
 #include "ConcatenatedNode.h"
 
-ConcatenatedNode::ConcatenatedNode(int dimension) : ComputationalNode(false, false, nullptr, Tensor({0})) {
+ConcatenatedNode::ConcatenatedNode(const int dimension) : ComputationalNode(false, false) {
     this->nodeType = CONCATENATED_NODE_TYPE;
     this->dimension = dimension;
-    this->valueNull = true;
 }
 
 int ConcatenatedNode::getDimension() const {
     return this->dimension;
 }
 
-int ConcatenatedNode::getIndex(const ComputationalNode& node) const {
+int ConcatenatedNode::getIndex(ComputationalNode* node) const {
     return this->indexMap.at(node);
 }
 
-void ConcatenatedNode::addNode(const ComputationalNode &node) {
-    this->indexMap[node] = this->indexMap.size();
+void ConcatenatedNode::addNode(ComputationalNode* node) {
+    this->indexMap[node] = static_cast<int>(this->indexMap.size());
 }

@@ -3,13 +3,27 @@
 //
 
 #include "Adam.h"
-#include "math.h"
+#include <cmath>
 
-Adam::Adam(const double learningRate, const double etaDecrease, const double beta1, const double beta2, const double epsilon) : SGDMomentum(learningRate, etaDecrease, beta1){
+Adam::Adam(Scheduler* scheduler, const double beta1, const double beta2, const double epsilon) : SGDMomentum(scheduler, beta1){
     this->beta2 = beta2;
     this->epsilon = epsilon;
     this->currentBeta1 = 1;
     this->currentBeta2 = 1;
+}
+
+Adam::Adam(Scheduler *scheduler, const double beta1, const double beta2, const double epsilon,
+           GradientClipping *gradientClipping) : SGDMomentum(scheduler, beta1, gradientClipping) {
+    this->beta2 = beta2;
+    this->epsilon = epsilon;
+    this->currentBeta1 = 1;
+    this->currentBeta2 = 1;
+}
+
+Adam::~Adam() {
+    for (const auto& [node, momentumValues] : momentumMap) {
+        delete[] momentumValues;
+    }
 }
 
 /**
@@ -29,39 +43,36 @@ Adam::Adam(const double learningRate, const double etaDecrease, const double bet
  *
  * @param node The node whose gradients are to be set.
  */
-vector<double> Adam::calculate(const ComputationalNode& node) {
-    int backwardSize = node.getBackward().getData().size();
-    vector<double> newValuesMomentum;
-    newValuesMomentum.reserve(backwardSize);
-    vector<double> newValuesVelocity;
-    newValuesVelocity.reserve(backwardSize);
+double* Adam::calculate(const ComputationalNode* node) {
+    const Tensor& backward = node->getBackward();
+    const double* backwardValues = backward.getData();
+    const int backwardSize = backward.getSize();
+    auto* newMomentum = new double[backwardSize];
+    auto* newVelocity = new double[backwardSize];
     for (int i = 0; i < backwardSize; i++) {
-        const double backwardValue = node.getBackward().getData()[i];
-        newValuesMomentum.push_back((1 - momentum) * backwardValue);
-        newValuesVelocity.push_back((1 - beta2) * (backwardValue * backwardValue));
+        const double backwardValue = backwardValues[i];
+        newMomentum[i] = (1 - momentum) * backwardValue;
+        newVelocity[i] = (1 - beta2) * (backwardValue * backwardValue);
     }
-    if (momentumMap.contains(node)) {
-        for (int i = 0; i < newValuesVelocity.size(); i++) {
-            newValuesVelocity[i] += beta2 * velocityMap[node][i];
-            newValuesMomentum[i] += momentum * momentumMap[node][i];
+    auto* key = const_cast<ComputationalNode*>(node);
+    if (momentumMap.contains(key)) {
+        const double* previousMomentum = momentumMap[key];
+        const double* previousVelocity = velocityMap[key];
+        for (int i = 0; i < backwardSize; i++) {
+            newVelocity[i] += beta2 * previousVelocity[i];
+            newMomentum[i] += momentum * previousMomentum[i];
         }
+        delete[] previousMomentum;
+        delete[] previousVelocity;
     }
-    vector<double> momentumValues;
-    vector<double> velocityValues;
+    momentumMap[key] = newMomentum;
+    velocityMap[key] = newVelocity;
+    auto* newValues = new double[backwardSize];
+    const double learningRate = getLearningRate();
     for (int i = 0; i < backwardSize; i++) {
-        momentumValues.push_back(newValuesMomentum[i]);
-        velocityValues.push_back(newValuesVelocity[i]);
-    }
-    momentumMap[node] = momentumValues;
-    velocityMap[node] = velocityValues;
-    for (int i = 0; i < newValuesVelocity.size(); i++) {
-        newValuesMomentum[i] /= 1 - currentBeta1;
-        newValuesVelocity[i] /= 1 - currentBeta2;
-    }
-    vector<double> newValues;
-    newValues.reserve(newValuesMomentum.size());
-    for (int i = 0; i < newValuesMomentum.size(); i++) {
-        newValues.push_back((newValuesMomentum[i] / (sqrt(newValuesVelocity[i]) + epsilon)) * learningRate);
+        const double correctedMomentum = newMomentum[i] / (1 - currentBeta1);
+        const double correctedVelocity = newVelocity[i] / (1 - currentBeta2);
+        newValues[i] = (correctedMomentum / (sqrt(correctedVelocity) + epsilon)) * learningRate;
     }
     return newValues;
 }
@@ -70,16 +81,19 @@ vector<double> Adam::calculate(const ComputationalNode& node) {
  * Sets the gradients for the given node using the Adam optimization algorithm.
  * @param node The node whose gradients are to be set.
  */
-void Adam::setGradients(ComputationalNode &node) {
-    node.setBackward(Tensor(calculate(node), node.getBackward().getShape()));
+void Adam::setGradients(ComputationalNode* node) {
+    const Tensor& backward = node->getBackward();
+    const int* shape = backward.getShape();
+    const int shapeSize = backward.getShapeSize();
+    node->setBackward(Tensor(calculate(node), shape, shapeSize));
 }
 
 /**
- * Updates the values of all learnable nodes in the graph.
- * @param nodeMap A map of nodes to their children.
+ * Updates the values of all learnable nodes and momentum values of the graph.
+ * @param leafNodes input nodes of the graph.
  */
-void Adam::updateValues(map<ComputationalNode*, vector<ComputationalNode*>> &nodeMap) {
+void Adam::updateValues(const vector<ComputationalNode*>& leafNodes) {
     currentBeta1 *= momentum;
     currentBeta2 *= beta2;
-    Optimizer::updateValues(nodeMap);
+    Optimizer::updateValues(leafNodes);
 }

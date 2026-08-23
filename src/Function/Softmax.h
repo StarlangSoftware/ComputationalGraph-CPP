@@ -5,7 +5,7 @@
 
 class Softmax : public Function {
 public:
-    [[nodiscard]] Tensor calculate(const Tensor &matrix) override;
+    [[nodiscard]] FunctionResults calculate(const Tensor &matrix) override;
     [[nodiscard]] Tensor derivative(const Tensor &value, const Tensor &backward) override;
 };
 #endif // SOFTMAX_H

@@ -12,7 +12,7 @@ private:
 public:
     explicit ELU(double a);
     ELU();
-    [[nodiscard]] Tensor calculate(const Tensor &value) override;
+    [[nodiscard]] FunctionResults calculate(const Tensor &value) override;
     [[nodiscard]] Tensor derivative(const Tensor &value, const Tensor &backward) override;
 };
 

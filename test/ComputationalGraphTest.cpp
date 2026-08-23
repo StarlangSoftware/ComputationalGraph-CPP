@@ -2,57 +2,47 @@
 // Created by Olcay Taner YILDIZ on 30.01.2026.
 //
 
-#include <Tensor.h>
-#include <vector>
+#define CATCH_CONFIG_MAIN  // This tells Catch to provide a main() - only do this in one cpp file
+#include "catch.hpp"
 
-#include "DeepNetwork.h"
+#include "DummyLoss.h"
+#include "FeaturesGraph.h"
+#include "LinearPerceptronSingleInput.h"
+#include "NeuralNet.h"
+#include "../src/Loss/CrossEntropyLoss.h"
+#include "../src/Optimizer/AdamW.h"
 #include "../src/Optimizer/StochasticGradientDescent.h"
-#include "LinearPerceptron.h"
-#include "LinearPerceptronSingleUnit.h"
-#include "MultiLayerPerceptron.h"
+#include "../src/Scheduler/ExponentialLR.h"
 
 using namespace std;
 
-void linearPerceptronSingleUnitTest() {
+TEST_CASE("ComputationalGraphTest-testLinearPerceptronSingleInput") {
     vector<Tensor> trainSet;
-    vector<double> data1 = {1.0, 1.0};
-    vector<int> shape1 = {2};
-    Tensor dataTensor = Tensor(data1, shape1);
-    trainSet.push_back(dataTensor);
-    LinearPerceptronSingleUnit graph;
-    graph.train(trainSet, NeuralNetworkParameter(1, 1, nullptr));
+    auto* graph = new LinearPerceptronSingleInput(new NeuralNetworkParameter(1, 100, new StochasticGradientDescent(new ExponentialLR(0.1, 0.99)), new DummyLoss(), 0));
+    graph->train(trainSet);
+    delete graph;
 }
 
-void linearPerceptronTest() {
+TEST_CASE("ComputationalGraphTest-testNeuralNet") {
     vector<Tensor> trainSet;
     vector<Tensor> testSet;
-    LinearPerceptron graph;
-    graph.createIrisDataset(trainSet, testSet);
-    graph.train(trainSet, NeuralNetworkParameter(1, 10, new StochasticGradientDescent(0.1, 0.99)));
-    ClassificationPerformance performance = graph.test(testSet);
+    NeuralNet::createIrisDataset(trainSet, testSet);
+    auto* graph = new NeuralNet(new NeuralNetworkParameter(1, 10, new AdamW(new ExponentialLR(0.002, 0.99), 0.9, 0.999, 1e-10, 0.5), new CrossEntropyLoss(), 0));
+    graph->train(trainSet);
+    const ClassificationPerformance performance = graph->test(testSet);
+    REQUIRE_THAT(performance.getAccuracy(), Catch::Matchers::WithinAbs(1.0, 0.01));
+    delete graph;
 }
 
-void multiLayerPerceptronTest() {
+TEST_CASE("ComputationalGraphTest-testFeatures") {
     vector<Tensor> trainSet;
-    vector<Tensor> testSet;
-    MultiLayerPerceptron graph;
-    graph.createIrisDataset(trainSet, testSet);
-    graph.train(trainSet, NeuralNetworkParameter(1, 10, new StochasticGradientDescent(0.1, 0.99)));
-    ClassificationPerformance performance = graph.test(testSet);
-}
-
-void deepNetworkTest() {
-    vector<Tensor> trainSet;
-    vector<Tensor> testSet;
-    DeepNetwork graph;
-    graph.createIrisDataset(trainSet, testSet);
-    graph.train(trainSet, NeuralNetworkParameter(1, 10, new StochasticGradientDescent(0.1, 0.99)));
-    ClassificationPerformance performance = graph.test(testSet);
-}
-
-int main() {
-    linearPerceptronSingleUnitTest();
-    linearPerceptronTest();
-    multiLayerPerceptronTest();
-    deepNetworkTest();
+    auto* graph = new FeaturesGraph(new NeuralNetworkParameter(1, 1, new StochasticGradientDescent(new ExponentialLR(0.1, 0.99)), new DummyLoss(), 0));
+    graph->train(trainSet);
+    const vector<double> output = graph->getOutput();
+    const vector<double> expected = {2202.44, 2202.44, 2202.44, 2202.44, 973.64, 973.64, 973.64, 973.64};
+    REQUIRE(expected.size() == output.size());
+    for (int i = 0; i < expected.size(); i++) {
+        REQUIRE_THAT(output[i], Catch::Matchers::WithinAbs(expected[i], 0.01));
+    }
+    delete graph;
 }

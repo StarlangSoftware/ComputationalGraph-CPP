@@ -9,9 +9,10 @@
 
 class StochasticGradientDescent : public Optimizer{
 public:
-    StochasticGradientDescent(double learningRate, double etaDecrease);
+    explicit StochasticGradientDescent(Scheduler* scheduler);
+    StochasticGradientDescent(Scheduler* scheduler, GradientClipping* gradientClipping);
 protected:
-    void setGradients(ComputationalNode &node) override;
+    void setGradients(ComputationalNode* node) override;
 };
 
 

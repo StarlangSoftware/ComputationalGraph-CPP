@@ -11,10 +11,9 @@ class Dropout : public Function {
 private:
     double p;
     default_random_engine randomEngine;
-    vector<double> mask;
 public:
     Dropout(double p, const default_random_engine &randomEngine);
-    [[nodiscard]] Tensor calculate(const Tensor &value) override;
+    [[nodiscard]] FunctionResults calculate(const Tensor &value) override;
     [[nodiscard]] Tensor derivative(const Tensor &value, const Tensor &backward) override;
 };
 

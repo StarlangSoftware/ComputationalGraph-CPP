@@ -7,9 +7,9 @@
 #include "Initialization.h"
 
 
-class HeUniformInitialization : public Initialization{
+class HeUniformInitialization : public Initialization {
 public:
-    vector<double> initialize(int row, int column, default_random_engine& randomEngine);
+    Tensor initialize(const int* shape, int shapeSize, default_random_engine& randomEngine) override;
 };
 
 

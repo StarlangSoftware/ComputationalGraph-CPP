@@ -6,13 +6,12 @@
 
 #include <Tensor.h>
 
-#include "FunctionType.h"
+#include "FunctionResults.h"
 
 class Function {
 public:
-    FunctionType type = FunctionType::DEFAULT;
     virtual ~Function() = default;
-    [[nodiscard]] virtual Tensor calculate(const Tensor& matrix) = 0;
+    [[nodiscard]] virtual FunctionResults calculate(const Tensor& value) = 0;
     [[nodiscard]] virtual Tensor derivative(const Tensor& value, const Tensor& backward) = 0;
 };
 

@@ -9,13 +9,15 @@
 
 class Adam : public SGDMomentum{
 public:
-    Adam(double learningRate, double etaDecrease, double beta1, double beta2, double epsilon);
-    void updateValues(map<ComputationalNode*, vector<ComputationalNode*>>& nodeMap) override;
+    Adam(Scheduler* scheduler, double beta1, double beta2, double epsilon);
+    Adam(Scheduler* scheduler, double beta1, double beta2, double epsilon, GradientClipping* gradientClipping);
+    ~Adam() override;
+    void updateValues(const vector<ComputationalNode*>& leafNodes) override;
 protected:
-    vector<double> calculate(const ComputationalNode& node);
-    void setGradients(ComputationalNode &node) override;
+    double* calculate(const ComputationalNode* node);
+    void setGradients(ComputationalNode* node) override;
 private:
-    map<ComputationalNode, vector<double>> momentumMap;
+    map<ComputationalNode*, double*> momentumMap;
     double beta2;
     double epsilon;
     double currentBeta1;

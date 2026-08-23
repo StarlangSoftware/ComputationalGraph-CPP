@@ -4,24 +4,29 @@
 
 #ifndef COMPUTATIONALGRAPH_OPTIMIZER_H
 #define COMPUTATIONALGRAPH_OPTIMIZER_H
-#include <map>
 #include <set>
+#include <vector>
 
+#include "../Clipping/GradientClipping.h"
 #include "../Node/ComputationalNode.h"
+#include "../Scheduler/Scheduler.h"
 
 class Optimizer {
-protected:
-    double learningRate;
-    virtual void setGradients(ComputationalNode& node) = 0;
 private:
-    double etaDecrease;
-    int broadcast(const ComputationalNode& node);
-    void updateRecursive(set<ComputationalNode*>& visited, ComputationalNode* node, const map<ComputationalNode*, vector<ComputationalNode*>>& nodeMap);
+    Scheduler* scheduler;
+    GradientClipping* gradientClipping;
+    int epoch;
+    static int broadcast(const ComputationalNode* node);
+    void updateRecursive(set<ComputationalNode*>& visited, ComputationalNode* node);
+protected:
+    virtual void setGradients(ComputationalNode* node) = 0;
+    [[nodiscard]] double getLearningRate() const;
 public:
-    virtual ~Optimizer() = default;
-    Optimizer(double learningRate, double etaDecrease);
-    void setLearningRate();
-    virtual void updateValues(map<ComputationalNode*, vector<ComputationalNode*>>& nodeMap);
+    Optimizer(Scheduler* scheduler, GradientClipping* gradientClipping);
+    explicit Optimizer(Scheduler* scheduler);
+    virtual ~Optimizer();
+    void incrementEpoch();
+    virtual void updateValues(const vector<ComputationalNode*>& leafNodes);
 };
 
 
