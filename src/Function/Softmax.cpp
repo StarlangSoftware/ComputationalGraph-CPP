@@ -1,5 +1,9 @@
 #include "Softmax.h"
+#include <algorithm>
 #include <cmath>
+#include <limits>
+
+using namespace std;
 
 /**
  * Computes the Softmax activation for the given tensor.
@@ -11,19 +15,21 @@ FunctionResults Softmax::calculate(const Tensor &tensor) {
     const int size = tensor.getSize();
     const int lastDimensionSize = tensor.getShape()[tensor.getShapeSize() - 1];
     auto* values = new double[size];
-    auto* sumList = new double[size / lastDimensionSize];
-    double sum = 0.0;
-    for (int i = 0; i < size; i++) {
-        sum += exp(oldValues[i]);
-        if ((i + 1) % lastDimensionSize == 0) {
-            sumList[i / lastDimensionSize] = sum;
-            sum = 0.0;
+    for (int start = 0; start < size; start += lastDimensionSize) {
+        const int end = start + lastDimensionSize;
+        double maxValue = -numeric_limits<double>::infinity();
+        for (int i = start; i < end; i++) {
+            maxValue = max(maxValue, oldValues[i]);
+        }
+        double sum = 0.0;
+        for (int i = start; i < end; i++) {
+            values[i] = exp(oldValues[i] - maxValue);
+            sum += values[i];
+        }
+        for (int i = start; i < end; i++) {
+            values[i] /= sum;
         }
     }
-    for (int i = 0; i < size; i++) {
-        values[i] = exp(oldValues[i]) / sumList[i / lastDimensionSize];
-    }
-    delete[] sumList;
     return FunctionResults(Tensor(values, tensor.getShape(), tensor.getShapeSize()));
 }
 

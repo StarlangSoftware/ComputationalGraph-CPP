@@ -19,13 +19,13 @@ NeuralNet::NeuralNet(NeuralNetworkParameter* parameters) : ComputationalGraph(pa
     auto* w1 = new MultiplicationNode(this->parameters->initializeWeights({numberOfInputUnitsWithBiased, numberOfHiddenUnitsInLayer1}, randomEngine));
     ComputationalNode* a1 = addEdge(input, w1);
     ComputationalNode* a1Sigmoid = addEdge(a1, new Sigmoid());
-    ComputationalNode* a1SigmoidDropout = addEdge(a1Sigmoid, new Dropout(this->parameters->getDropout(), randomEngine), true);
+    ComputationalNode* a1SigmoidDropout = addEdge(a1Sigmoid, new Dropout(this->parameters->getDropout(), this->parameters->getSeed()), true);
     // Second layer weights
     constexpr int numberOfHiddenUnitsInLayer2 = 20;
     auto* w2 = new MultiplicationNode(this->parameters->initializeWeights({numberOfHiddenUnitsInLayer1 + 1, numberOfHiddenUnitsInLayer2}, randomEngine));
     ComputationalNode* a2 = addEdge(a1SigmoidDropout, w2);
     ComputationalNode* a2ELU = addEdge(a2, new ELU(3.0));
-    ComputationalNode* a2ELUDropout = addEdge(a2ELU, new Dropout(this->parameters->getDropout(), randomEngine), true);
+    ComputationalNode* a2ELUDropout = addEdge(a2ELU, new Dropout(this->parameters->getDropout(), this->parameters->getSeed()), true);
     // Output layer weights
     auto* w3 = new MultiplicationNode(this->parameters->initializeWeights({numberOfHiddenUnitsInLayer2 + 1, 3}, randomEngine));
     ComputationalNode* a3 = addEdge(a2ELUDropout, w3);
