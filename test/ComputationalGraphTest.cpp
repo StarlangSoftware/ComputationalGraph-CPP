@@ -27,7 +27,7 @@ TEST_CASE("ComputationalGraphTest-testNeuralNet") {
     vector<Tensor> trainSet;
     vector<Tensor> testSet;
     NeuralNet::createIrisDataset(trainSet, testSet);
-    auto* graph = new NeuralNet(new NeuralNetworkParameter(1, 10, new AdamW(new ExponentialLR(0.002, 0.99), 0.9, 0.999, 1e-10, 0.5), new CrossEntropyLoss(), 0));
+    auto* graph = new NeuralNet(new NeuralNetworkParameter(1, 100, new AdamW(new ExponentialLR(0.0002, 0.99), 0.9, 0.999, 1e-10, 0.5), new CrossEntropyLoss(), 0));
     graph->train(trainSet);
     const ClassificationPerformance performance = graph->test(testSet);
     REQUIRE_THAT(performance.getAccuracy(), Catch::Matchers::WithinAbs(1.0, 0.01));

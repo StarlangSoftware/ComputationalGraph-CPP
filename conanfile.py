@@ -6,8 +6,8 @@ from conan.tools.files import copy
 
 class ComputationalGraphConan(ConanFile):
     name = "computational_graph"
-    version = "1.0.0"
-    requires = ["math/1.0.0", "classification/1.0.0"]
+    version = "1.0.1"
+    requires = ["math/1.0.1", "classification/1.0.1"]
     license = "GPL License"
     author = "Olcay Taner Yildiz olcay.yildiz@ozyegin.edu.tr"
     url = "https://github.com/StarlangSoftware/ComputationalGraph-CPP"
