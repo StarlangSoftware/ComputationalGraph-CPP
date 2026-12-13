@@ -7,7 +7,7 @@
 #include "../src/Loss/Loss.h"
 
 /**
- * A loss function which uses the output node itself as the loss node.
+ * A loss function which uses the negation of the output node as the loss node.
  */
 class DummyLoss : public Loss {
 public:

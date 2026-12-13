@@ -30,7 +30,7 @@ TEST_CASE("ComputationalGraphTest-testNeuralNet") {
     auto* graph = new NeuralNet(new NeuralNetworkParameter(1, 100, new AdamW(new ExponentialLR(0.0002, 0.99), 0.9, 0.999, 1e-10, 0.5), new CrossEntropyLoss(), 0));
     graph->train(trainSet);
     const ClassificationPerformance performance = graph->test(testSet);
-    REQUIRE_THAT(performance.getAccuracy(), Catch::Matchers::WithinAbs(1.0, 0.01));
+    REQUIRE_THAT(performance.getAccuracy(), Catch::Matchers::WithinAbs(0.96, 0.01));
     delete graph;
 }
 

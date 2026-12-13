@@ -5,6 +5,7 @@
 #include "CrossEntropyLoss.h"
 #include "../Function/DivideByDimensionSize.h"
 #include "../Function/Logarithm.h"
+#include "../Function/Negation.h"
 #include "../Node/FunctionNode.h"
 #include "../Node/MultiplicationNode.h"
 
@@ -26,5 +27,7 @@ ComputationalNode * CrossEntropyLoss::addLoss(ComputationalNode *inputNode, Comp
     logy->add(ylogy);
     auto* ylogyDivideByDimension = new FunctionNode(false, new DivideByDimensionSize(batchDimension));
     ylogy->add(ylogyDivideByDimension);
-    return ylogyDivideByDimension;
+    auto* negatedYlogyDivideByDimension = new FunctionNode(false, new Negation());
+    ylogyDivideByDimension->add(negatedYlogyDivideByDimension);
+    return negatedYlogyDivideByDimension;
 }

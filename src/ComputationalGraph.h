@@ -35,6 +35,7 @@ private:
     void clear();
     static void transposeAxes(int length, int* axes);
     static Tensor calculateDerivative(ComputationalNode* node, ComputationalNode* child);
+    static Tensor sumToShape(Tensor gradient, const int* v);
     static void getBiased(ComputationalNode* tensor);
     vector<double> forwardCalculation(bool isTraining);
 

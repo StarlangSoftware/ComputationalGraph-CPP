@@ -3,8 +3,12 @@
 //
 
 #include "DummyLoss.h"
+#include "../src/Function/Negation.h"
+#include "../src/Node/FunctionNode.h"
 
 ComputationalNode * DummyLoss::addLoss(ComputationalNode *inputNode, ComputationalNode *classLabelNode,
                                        const int batchDimension) {
-    return inputNode;
+    auto* negated = new FunctionNode(false, new Negation());
+    inputNode->add(negated);
+    return negated;
 }

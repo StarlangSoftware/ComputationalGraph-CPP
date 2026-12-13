@@ -1,5 +1,6 @@
 #include "ComputationalGraph.h"
 
+#include <algorithm>
 #include <stdexcept>
 
 #include "Node/ConcatenatedNode.h"
@@ -322,36 +323,29 @@ Tensor ComputationalGraph::calculateDerivative(ComputationalNode *node, Computat
     }
     if (child->getNodeType() == CONCATENATED_NODE_TYPE) {
         auto* _child = (ConcatenatedNode*) child;
+        const int dimension = _child->getDimension();
         const int index = _child->getIndex(node);
-        const int shapeSize = backward.getShapeSize();
-        const int blockSize = backward.getShape()[_child->getDimension()] / child->parentsSize();
-        int dimensions = blockSize;
-        auto* shape = new int[shapeSize];
-        for (int i = 0; i < shapeSize; i++) {
-            if (_child->getDimension() > i) {
-                shape[i] = backward.getShape()[i];
-            } else {
-                if (_child->getDimension() < i) {
-                    dimensions *= backward.getShape()[i];
-                    shape[i] = backward.getShape()[i];
-                } else {
-                    shape[i] = blockSize;
-                }
-            }
+        int offset = 0;
+        for (int p = 0; p < index; p++) {
+            offset += child->getParent(p)->getValue().getShape()[dimension];
         }
+        const int* shape = node->getValue().getShape();
+        const int shapeSize = node->getValue().getShapeSize();
+        int inner = 1;
+        for (int i = dimension + 1; i < shapeSize; i++) {
+            inner *= shape[i];
+        }
+        const int blockSize = shape[dimension] * inner;
+        const int totalSize = backward.getShape()[dimension] * inner;
         const double* childValues = backward.getData();
         const int childSize = backward.getSize();
-        const int step = child->parentsSize() * dimensions;
-        auto* newValues = new double[childSize / child->parentsSize()];
-        int newIndex = 0;
-        for (int i = index * dimensions; i < childSize; i += step) {
-            for (int k = 0; k < dimensions; k++) {
-                newValues[newIndex++] = childValues[i + k];
-            }
+        auto* newValues = new double[node->getValue().getSize()];
+        int target = 0;
+        for (int start = offset * inner; start < childSize; start += totalSize) {
+            copy_n(childValues + start, blockSize, newValues + target);
+            target += blockSize;
         }
-        Tensor result = Tensor(newValues, shape, shapeSize);
-        delete[] shape;
-        return result;
+        return Tensor(newValues, shape, shapeSize);
     }
     if (child->getNodeType() == MULTIPLICATION_NODE_TYPE) {
         auto* _child = (MultiplicationNode*) child;
@@ -385,6 +379,43 @@ Tensor ComputationalGraph::calculateDerivative(ComputationalNode *node, Computat
 }
 
 /**
+ * Reduces a gradient to the shape of the node it belongs to. If the node was broadcast in the forward pass,
+ * its gradient is larger than its value. In that case, the gradient elements that correspond to the same
+ * value element are summed along every dimension where the value has size 1.
+ * @param gradient The gradient tensor, possibly with a broadcast (larger) shape.
+ * @param v The shape of the node's value. It must have the same number of dimensions as the gradient, and each
+ *          dimension must be either 1 or equal to the corresponding dimension of the gradient.
+ * @return A gradient tensor with shape v. The given gradient itself is returned if the shapes are already equal.
+ */
+Tensor ComputationalGraph::sumToShape(Tensor gradient, const int* v) {
+    const int* b = gradient.getShape();
+    const int shapeSize = gradient.getShapeSize();
+    if (equal(b, b + shapeSize, v)) {
+        return gradient;
+    }
+    int size = 1;
+    for (int d = 0; d < shapeSize; d++) {
+        size *= v[d];
+    }
+    const double* data = gradient.getData();
+    const int dataSize = gradient.getSize();
+    auto* values = new double[size]();
+    for (int j = 0; j < dataSize; j++) {
+        int rest = j, target = 0, stride = 1;
+        for (int d = shapeSize - 1; d >= 0; d--) {
+            const int position = rest % b[d];
+            rest /= b[d];
+            if (v[d] != 1) {
+                target += position * stride;
+                stride *= v[d];
+            }
+        }
+        values[target] += data[j];
+    }
+    return Tensor(values, v, shapeSize);
+}
+
+/**
  * Performs backpropagation on the computational graph.
  */
 void ComputationalGraph::backpropagation() {
@@ -408,7 +439,7 @@ void ComputationalGraph::backpropagation() {
             if (child->parentsSize() == 0) {
                 continue;
             }
-            Tensor derivative = calculateDerivative(node, child);
+            Tensor derivative = sumToShape(calculateDerivative(node, child), node->getValue().getShape());
             if (node->isBackwardNull()) {
                 node->setBackward(derivative);
             } else {

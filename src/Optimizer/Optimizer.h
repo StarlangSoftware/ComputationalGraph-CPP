@@ -16,7 +16,6 @@ private:
     Scheduler* scheduler;
     GradientClipping* gradientClipping;
     int epoch;
-    static int broadcast(const ComputationalNode* node);
     void updateRecursive(set<ComputationalNode*>& visited, ComputationalNode* node);
 protected:
     virtual void setGradients(ComputationalNode* node) = 0;

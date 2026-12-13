@@ -19,7 +19,6 @@
  */
 Tensor HeUniformInitialization::initialize(const int* shape, const int shapeSize, default_random_engine& randomEngine) {
     const int row = shape[shapeSize - 2];
-    const int column = shape[shapeSize - 1];
     int total = 1;
     for (int i = 0; i < shapeSize; i++) {
         total *= shape[i];
@@ -27,7 +26,7 @@ Tensor HeUniformInitialization::initialize(const int* shape, const int shapeSize
     auto* data = new double[total];
     uniform_real_distribution <> distribution (0, 1);
     for (int i = 0; i < total; i++) {
-        data[i] = ((sqrt(6.0 / column) + sqrt(6.0 / row)) * distribution(randomEngine)) - sqrt(6.0 / row);
+        data[i] = (2 * distribution(randomEngine) - 1) * sqrt(6.0 / row);
     }
     return Tensor(data, shape, shapeSize);
 }

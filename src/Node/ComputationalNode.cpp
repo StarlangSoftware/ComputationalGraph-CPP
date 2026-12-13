@@ -72,7 +72,7 @@ void ComputationalNode::setValue(const Tensor& _value) {
 }
 
 void ComputationalNode::updateValue() {
-    this->value = this->value.add(backward);
+    this->value = this->value.subtract(backward);
 }
 
 bool ComputationalNode::isLearnable() const {
